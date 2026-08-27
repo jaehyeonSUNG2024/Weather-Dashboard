@@ -39,6 +39,34 @@ API 키는 브라우저에 노출되지 않는다. 로컬에서는 Vite 개발 �
 
 `/api/weather`는 잘못된 입력이면 400, 허용 목록 밖 지역이면 404, 서버에 키가 없으면 500, 업스트림(OpenWeather/Open-Meteo) 오류면 502를 반환한다.
 
+## 화면 구성
+
+```
+App.vue  — 상단 네비게이션(홈·통계·소개, UnitToggler) + <RouterView>
+│
+├─ / (WeatherHomeView)
+│    ├─ BaseDashboardCard + SearchBar          지역 검색 입력 (Enter 제출)
+│    ├─ [검색 전] 개요 카드 그리드               weatherStore.overview 순회, 카드 클릭 시 그 지역으로 재검색
+│    └─ [검색 후] WeatherSummary + ForecastCard×5   weatherStore.weather 표시, 상세·통계 링크 제공
+│
+├─ /weather/:city (WeatherDetailView)   습도·풍속·기압·일출몰 등 상세 관측치
+├─ /stats (WeatherStatsView)            5일 예보 평균·최고·최저·강수 통계
+├─ /about (WeatherAboutView)            서비스 소개 - 진입 시 weatherStore.resetCity() 호출
+├─ /kk (CityRequiredView)               지역 미선택 안내 + 홈 링크
+└─ * (NotFoundView)                     404
+```
+
+**스토어 연결**
+
+- `weatherStore` — Home·Detail·Stats가 `fetchByCity`/`fetchOverview`로 지역 데이터를 읽고 표시한다. About·홈 개요는 `resetCity`로 선택을 비운다.
+- `configStore` — 섭씨/화씨 단위. Home·Detail·Stats의 온도 표시와 `UnitToggler`(네비게이션)가 값을 공유한다.
+
+**과제 1~3 컴포넌트** (`src/components/exercise/`, 화면엔 렌더링되지 않고 소스만 존재)
+
+- `WeatherMockup`, `WeatherComposition` — 각각 독립적으로 `cities` 목업을 들고 배열 렌더링·검색을 연습한 버전
+- `WeatherParent` — 같은 기능을 `BaseDashboardCard`(slot) / `SearchBar` / `WeatherCard` / `StatusBar`로 쪼갠 버전 (props·emits 연습)
+- 이 중 `BaseDashboardCard`와 `SearchBar`는 최종 화면(Home)에서도 그대로 재사용 중이다
+
 ## 이슈
 
 ### 검색 가능 지역 제한
