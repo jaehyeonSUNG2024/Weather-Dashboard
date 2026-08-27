@@ -1,0 +1,9 @@
+@import './base.css';
+
+/* 기본 템플릿의 2단 grid 레이아웃 제거 - 과제는 세로 스택 구성 */
+#app {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 1rem;
+  font-weight: normal;
+}

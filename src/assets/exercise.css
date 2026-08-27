@@ -1,0 +1,122 @@
+/* 과제 공통 스타일 - 컴포넌트 고유 스타일은 각 파일의 <style scoped> */
+
+.app-container {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 30px 40px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  color: #2c3e50;
+}
+.app-container h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.app-container hr {
+  border: none;
+  border-top: 2px solid #e9ecef;
+  margin-bottom: 24px;
+}
+
+.dashboard-wrapper {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* 검색 결과 수가 바뀌어도 페이지 전체 높이가 흔들리지 않도록 표시 영역 고정 */
+.weather-results-panel {
+  height: 530px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* 과제 1·2 전용 - 컴포넌트 분리 전이라 공통 CSS 사용 */
+.panel {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  border: 1px solid #e9ecef;
+}
+.panel input[type='text'] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  margin: 8px 0;
+}
+.weather-card {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+}
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  color: #fff;
+}
+.hot {
+  background-color: #ff7675;
+}
+.cool {
+  background-color: #74b9ff;
+}
+.btn-detail {
+  position: absolute;
+  right: 12px;
+  top: 15px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.status-bar {
+  background: #e8f5e9;
+  padding: 10px;
+  text-align: center;
+  color: #2e7d32;
+  font-weight: bold;
+  border-radius: 6px;
+}
+.empty {
+  text-align: center;
+  color: #e74c3c;
+  padding: 10px 0;
+}
+
+/* 네비게이션 바 */
+.navigation-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background-color: #ffffff;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+}
+.nav-item {
+  flex-shrink: 0;
+  text-decoration: none;
+  color: #7f8c8d;
+  font-weight: bold;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.nav-item:hover {
+  color: #2c3e50;
+}
+.divider {
+  margin: 0 12px;
+  color: #dcdde1;
+}
+/* Vue Router가 활성 링크에 자동 부여하는 클래스 */
+.navigation-bar .router-link-exact-active {
+  color: #3498db;
+  border-bottom: 2px solid #3498db;
+}
