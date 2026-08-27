@@ -1,6 +1,8 @@
 # Weather Dashboard
 
-Vue 3 + Vite + Pinia 기반 날씨 대시보드. OpenWeather(지오코딩/현재 날씨/5일 예보)와 Open-Meteo(대기질) API를 서버 함수 뒤에서 호출한다.
+Vue 3 + Vite + Pinia로 만든 날씨 대시보드.
+
+실제 날씨 데이터는 이 앱이 직접 만드는 게 아니라 외부 서비스에서 가져온다. **OpenWeather**가 지역 검색(지오코딩), 현재 날씨, 5일 예보를 제공하는 메인 API이고, **Open-Meteo**는 대기질(AQI, 미세먼지) 정보만 추가로 가져오는 보조 API다. 둘 다 브라우저가 아니라 서버 쪽 코드(`server/weatherService.js`)에서만 호출하고, 그 결과를 우리 앱이 쓰기 좋은 형태로 합쳐서 화면에 내려준다.
 
 **사이트: https://weather-six-sand-14.vercel.app**
 
@@ -10,34 +12,41 @@ Vue 3 + Vite + Pinia 기반 날씨 대시보드. OpenWeather(지오코딩/현재
 npm install
 ```
 
-루트에 `.env.local`을 만들고 OpenWeather API 키를 넣는다 (`.env.example` 참고).
+루트에 `.env.local`을 만들고 OpenWeather에서 발급받은 API 키를 넣는다 (`.env.example` 참고).
 
 ```
 OPENWEATHER_API_KEY=발급받은_키
 ```
 
-```bash
-npm run dev      # http://localhost:5173
-npm run build    # 프로덕션 빌드
-```
+| 명령 | 내용 |
+| --- | --- |
+| `npm run dev` | 개발 서버 실행 (http://localhost:5173) |
+| `npm run build` | 프로덕션 빌드 |
 
-API 키는 브라우저에 노출되지 않는다. 로컬에서는 Vite 개발 미들웨어가, 배포 환경에서는 Vercel 서버 함수가 같은 서비스 코드(`server/weatherService.js`)를 통해 대신 호출한다.
+API 키는 브라우저로 절대 전달되지 않는다. 로컬에서는 Vite 개발 서버의 미들웨어가, 배포 환경에서는 Vercel 서버 함수가 대신 OpenWeather/Open-Meteo를 호출한다. 둘 다 같은 코드(`server/weatherService.js`)를 공유한다.
 
 ## 구조
 
 | 경로 | 역할 |
 | --- | --- |
-| `server/weatherService.js` | OpenWeather + Open-Meteo 호출, 응답 정규화, 허용 지역 검사 |
-| `api/weather.js` | Vercel 서버 함수 - 요청 검증(400/404/500/502) 후 서비스 호출 |
-| `vite.config.js` | 로컬 개발용 미들웨어 - `api/weather.js`를 그대로 재사용 |
-| `src/data/cities.js` | 검색 허용 지역 목록 (자동완성 힌트·허용 목록·홈 개요 카드가 여기서 파생) |
-| `src/stores/weatherStore.js` | 단일 지역 조회(`fetchByCity`), 전체 개요 조회(`fetchOverview`), 선택 초기화(`resetCity`) |
+| `server/weatherService.js` | OpenWeather + Open-Meteo 호출, 응답 정규화, 검색 가능 지역 검사 |
+| `api/weather.js` | Vercel 서버 함수 - 요청 검증 후 서비스 호출, 결과를 HTTP 응답으로 변환 |
+| `vite.config.js` | 로컬 개발 서버용 미들웨어 - `api/weather.js`를 그대로 재사용 |
+| `src/data/cities.js` | 검색 가능한 지역 이름 목록 (검색 힌트·허용 목록·홈 개요 카드가 모두 여기서 나온다) |
+| `src/stores/weatherStore.js` | 지역 하나 조회(`fetchByCity`), 전체 개요 조회(`fetchOverview`), 선택 초기화(`resetCity`) |
 | `src/stores/configStore.js` | 섭씨/화씨 단위 전역 상태 |
-| `src/views/` | `WeatherHome`, `WeatherAbout`, `WeatherStats`, `WeatherDetail`, `CityRequired`(`/kk`), `NotFound` |
-| `src/components/weather/` | `ForecastCard`, `WeatherSummary` - 실 API 데이터 표시 전용 |
-| `src/components/exercise/` | Vue 실습 과제 1~3 컴포넌트. `App.vue`에 주석 처리되어 화면에는 렌더링되지 않고 소스만 남아있음 |
+| `src/views/` | 라우트별 화면 (아래 "화면 구성" 참고) |
+| `src/components/weather/` | `ForecastCard`, `WeatherSummary` - 실제 API 데이터를 보여주는 컴포넌트 |
+| `src/components/exercise/` | Vue 실습 과제 1~3 컴포넌트. `App.vue`에 주석 처리되어 있어 화면에는 안 나오고 소스만 남아있음 |
 
-`/api/weather`는 잘못된 입력이면 400, 허용 목록 밖 지역이면 404, 서버에 키가 없으면 500, 업스트림(OpenWeather/Open-Meteo) 오류면 502를 반환한다.
+`/api/weather` 응답 상태 코드는 다음 규칙을 따른다.
+
+| 상태 코드 | 의미 |
+| --- | --- |
+| 400 | 지역 이름을 안 보냈을 때 |
+| 404 | 지역 이름이 허용 목록에 없을 때 |
+| 500 | 서버에 API 키가 설정되지 않았을 때 |
+| 502 | OpenWeather/Open-Meteo 쪽 오류로 데이터를 못 받아왔을 때 |
 
 ## 화면 구성
 
@@ -45,8 +54,8 @@ API 키는 브라우저에 노출되지 않는다. 로컬에서는 Vite 개발 �
 App.vue  — 상단 네비게이션(홈·통계·소개, UnitToggler) + <RouterView>
 │
 ├─ / (WeatherHomeView)
-│    ├─ BaseDashboardCard + SearchBar          지역 검색 입력 (Enter 제출)
-│    ├─ [검색 전] 개요 카드 그리드               weatherStore.overview 순회, 카드 클릭 시 그 지역으로 재검색
+│    ├─ BaseDashboardCard + SearchBar          지역 검색 입력 (Enter로 검색)
+│    ├─ [검색 전] 개요 카드 그리드               weatherStore.overview 순회, 카드 클릭 시 그 지역으로 이동
 │    └─ [검색 후] WeatherSummary + ForecastCard×5   weatherStore.weather 표시, 상세·통계 링크 제공
 │
 ├─ /weather/:city (WeatherDetailView)   습도·풍속·기압·일출몰 등 상세 관측치
@@ -67,91 +76,86 @@ App.vue  — 상단 네비게이션(홈·통계·소개, UnitToggler) + <RouterV
 - `WeatherParent` — 같은 기능을 `BaseDashboardCard`(slot) / `SearchBar` / `WeatherCard` / `StatusBar`로 쪼갠 버전 (props·emits 연습)
 - 이 중 `BaseDashboardCard`와 `SearchBar`는 최종 화면(Home)에서도 그대로 재사용 중이다
 
-## 이슈
+## 겪었던 문제와 해결
 
-### 검색 가능 지역 제한
+### 1. 아무 지명이나 검색되던 문제
 
-OpenWeather Geocoding은 도시명뿐 아니라 동 단위 지명까지 임의로 검색이 된다. 이 프로젝트에서는 `src/data/cities.js`에 등록된 지역만 검색할 수 있게 막았다.
+OpenWeather의 지역 검색(지오코딩)은 우리가 등록한 도시뿐 아니라 세상의 거의 모든 지명을 다 받아준다. 그대로 두면 "망원동"처럼 이 프로젝트가 다루기로 한 범위를 벗어나는 검색도 그냥 통과된다.
+
+그래서 `server/weatherService.js`가 OpenWeather를 부르기 **전에** 검색어가 `src/data/cities.js`에 등록된 이름인지부터 확인하고, 아니면 곧바로 거부한다.
+
+| 검색어 | `cities.js`에 등록? | 결과 |
+| --- | --- | --- |
+| 수원 | O | OpenWeather 호출 → 날씨 데이터 반환 |
+| 망원동 | X | OpenWeather를 부르지도 않고 404 반환 |
 
 ```js
 // server/weatherService.js
 export const SUPPORTED_CITIES = cities.map((city) => city.name)
 
-export const fetchWeatherBundle = async ({ city, apiKey, httpClient = axios }) => {
-  // ... apiKey / city 값 검증 ...
-
-  if (!SUPPORTED_CITIES.includes(normalizedCity)) {
-    throw new WeatherServiceError(
-      `지원하는 지역이 아닙니다. (${SUPPORTED_CITIES.join(', ')} 중에서 검색해 주세요.)`,
-      { code: 'CITY_NOT_FOUND', status: 404 },
-    )
-  }
-
-  // 여기부터 OpenWeather Geocoding 호출 - 목록에 없으면 여기까지 오지 않는다
-  const geocodingResponse = await httpClient.get(`${OPENWEATHER_BASE_URL}/geo/1.0/direct`, ...)
-```
-
-검사는 `cities.js`의 이름 배열(`SUPPORTED_CITIES`)에 `Array.includes`로 포함 여부만 확인하는 단순한 방식이고, 이 검사가 OpenWeather를 호출하는 코드보다 먼저 실행되기 때문에 목록에 없는 지역은 외부 API 요청 자체가 나가지 않는다. 거부는 `WeatherServiceError(status: 404)`를 던지는 방식으로 이루어지고, 이걸 호출한 `api/weather.js`가 다음처럼 받아서 그대로 HTTP 응답으로 바꾼다.
-
-```js
-// api/weather.js
-} catch (error) {
-  if (error instanceof WeatherServiceError) {
-    return response.status(error.status).json({ code: error.code, message: error.message })
-  }
-  ...
+if (!SUPPORTED_CITIES.includes(normalizedCity)) {
+  throw new WeatherServiceError(
+    `지원하는 지역이 아닙니다. (${SUPPORTED_CITIES.join(', ')} 중에서 검색해 주세요.)`,
+    { code: 'CITY_NOT_FOUND', status: 404 },
+  )
 }
+// 이 지점을 통과해야만 아래에서 OpenWeather 지오코딩을 호출한다
 ```
 
-즉 브라우저는 `404 { code: "CITY_NOT_FOUND", message: "지원하는 지역이 아닙니다. (...)" }`를 그대로 받는다. `SearchBar`의 자동완성 힌트(`<datalist>`)와 홈 개요 카드도 같은 `cities.js` 목록을 그대로 쓰기 때문에, 화면에서 검색 가능하다고 보여주는 지역과 서버가 실제로 허용하는 지역이 항상 일치한다.
+이 예외는 `api/weather.js`가 그대로 HTTP 404 응답으로 바꿔서 브라우저에 전달한다. 검색창의 자동완성 힌트나 홈 화면의 개요 카드도 같은 `cities.js` 목록을 쓰기 때문에, 화면에서 "검색해볼 수 있다"고 보여주는 지역과 서버가 실제로 허용하는 지역은 항상 같다.
 
-### 재검색 시 다른 지역이 뜨던 문제
+### 2. 다른 화면으로 이동하면 검색이 실패하던 문제
 
-OpenWeather가 돌려주는 지역 표시명은 검색어와 다를 수 있다 (`수원`으로 검색해도 응답의 `location.name`은 `수원시`). 상세보기·통계·홈 개요 카드 클릭이 이 표시명을 그대로 다음 검색어로 재사용하면, `수원시`는 `SUPPORTED_CITIES`에 정확히 일치하지 않아 위 검사에서 404가 나고, `fetchByCity`가 실패 시 기존 `weather` 값을 그대로 두는 로직 때문에 화면이 안 바뀐 것처럼 보였다.
+**증상:** "수원"을 검색해서 날씨를 본 다음, 상세보기나 통계 링크를 누르면 화면이 안 바뀌고 그대로 있었다.
+
+**원인:** OpenWeather는 날씨 데이터와 함께 그 지역의 "정식 이름"도 같이 돌려주는데, 이 이름이 검색어와 다를 수 있다. "수원"으로 검색해도 응답에는 "수원시"로 돌아온다. 그런데 상세보기·통계 링크는 이 화면에 표시된 이름("수원시")을 다음 목적지로 그대로 사용하고 있었다. "수원시"는 위에서 설명한 허용 목록에 정확히 일치하는 게 없으니 이동하자마자 다시 404가 나고, 실패했을 때는 화면에 있던 이전 데이터를 그대로 두게 만들어놔서 - 사용자 입장에서는 아무것도 안 바뀐 것처럼 보였던 것이다.
+
+| | 검색어 | OpenWeather가 돌려준 이름 | 다음 이동에 쓴 이름 | 결과 |
+| --- | --- | --- | --- | --- |
+| 수정 전 | 수원 | 수원시 | 수원시 (돌려받은 이름 그대로) | 허용 목록에 없어 404 → 화면 그대로 |
+| 수정 후 | 수원 | 수원시 | 수원 (처음 검색한 단어 그대로) | 정상 이동 |
+
+해결 방법은 "검색에 실제로 쓴 단어"와 "화면에 보여줄 이름"을 분리하는 것이었다. 스토어는 API가 돌려준 이름이 아니라 검색어 자체를 기억하고, 다른 화면으로 이동할 때는 항상 이 기억해둔 검색어를 쓴다.
 
 ```js
 // src/stores/weatherStore.js
-if (requestId === latestRequestId) {
-  weather.value = response.data
-  // API가 돌려주는 표시명이 아니라 검색에 쓴 이름을 기준으로 유지해야
-  // 다음 재검색(상세/통계 링크, 카드 클릭)도 허용 목록과 일치해 성공한다.
-  currentCity.value = normalizedCity
-}
+weather.value = response.data
+currentCity.value = normalizedCity // API가 돌려준 이름이 아니라 검색어를 저장
 ```
 
-`currentCity`를 응답이 아니라 검색어(`normalizedCity`) 그대로 저장하도록 바꾸고, 이 값을 재검색 경로 전체가 쓰도록 통일했다.
+이렇게 저장한 `currentCity`를 상세보기 링크, 통계 링크, 뒤로가기 링크, 개요 카드 클릭까지 전부 동일하게 사용하도록 통일했다. 화면에 지역 이름을 "보여줄" 때는(제목, 카드 라벨) 지금도 OpenWeather가 돌려준 이름을 그대로 쓴다 - 안 바뀐 건 화면에 보이는 텍스트고, 바뀐 건 다음 검색에 쓰는 값이다.
 
-- `WeatherHomeView`의 개요 카드는 `item.location.name`이 아니라 `fetchOverview`가 각 결과에 붙여둔 `item.city`(요청에 쓴 원래 이름)로 클릭 시 이동한다.
-- `WeatherSummary`는 부모(`WeatherHomeView`)로부터 `city` prop을 받아 상세보기 링크(`{ name: 'WeatherDetail', params: { city } }`)에 쓴다.
-- `WeatherDetailView`·`WeatherStatsView`의 "돌아가기" 링크도 `weather.location.name` 대신 `weatherStore.currentCity`를 쓴다.
+### 3. 지역을 안 골라도 통계가 나오던 문제
 
-화면에 지역 이름을 보여줄 때(제목, 카드 라벨)는 지금도 `location.name`을 그대로 쓴다 - 재검색용 값과 표시용 값을 분리한 것이지, 표시명 자체를 감춘 건 아니다.
+**증상:** 통계 화면(`/stats`)에 지역을 하나도 선택하지 않은 채로 들어가면, 예전에 봤던 지역(또는 서울) 통계가 그냥 계산되어 있었다. 사용자 입장에서는 고르지도 않았는데 이전 값이 남아있는 것처럼 보였다.
 
-### 지역 선택 없이 통계에 접근하는 문제
+두 가지를 같이 고쳤다.
 
-`/stats`가 지역 선택 없이 열리면 마지막으로 조회했던 지역(또는 기본값)으로 조용히 계산되어, 이전 값이 남아있는 것처럼 보였다. 두 가지 장치로 막았다.
+**하나, 지역이 없으면 통계를 계산하지 않고 안내 화면으로 보낸다.**
 
 ```js
 // src/views/WeatherStatsView.vue
-const target = typeof city === 'string' && city.trim() ? city.trim() : weatherStore.currentCity
-
 if (!target) {
-  await router.replace({ name: 'CityRequired' }) // /kk 로 이동, 통계 계산 안 함
+  await router.replace({ name: 'CityRequired' }) // /kk 로 이동
   return
 }
 ```
 
-URL 쿼리(`route.query.city`)에도, 스토어의 `currentCity`에도 지역이 없으면 통계를 계산하지 않고 `/kk`(`CityRequiredView`)로 보낸다. 여기서 핵심은 `currentCity`가 "예전에 봤던 지역"으로 남아있으면 안 된다는 것 - 그래서 지역과 무관한 화면에 들어갈 때 스토어를 비운다.
+**둘, "이전에 봤던 지역"이라는 상태 자체를 없앤다.** 특정 지역과 상관없는 화면(홈 개요, 소개)에 들어가면 스토어에 남아있던 선택을 지운다.
 
 ```js
 // src/stores/weatherStore.js
 const resetCity = () => {
-  latestRequestId += 1 // 진행 중이던 fetchByCity 응답이 있다면 무시
   weather.value = null
   currentCity.value = ''
   error.value = ''
-  loading.value = false
 }
 ```
 
-`resetCity()`는 `WeatherHomeView`가 검색 없이(개요 상태로) 진입할 때, 그리고 `WeatherAboutView`가 마운트될 때 호출된다. 그래서 지역을 본 뒤 홈이나 소개를 거쳐 통계로 이동하면 `currentCity`가 이미 비어 있어 `/kk`로 빠지고, 직접 지역을 다시 선택했을 때만 통계가 계산된다.
+| 사용자의 이동 경로 | 통계 화면에 도착했을 때 선택된 지역 | 결과 |
+| --- | --- | --- |
+| 홈에서 "수원" 검색 → 통계 | 수원 | 수원 통계 표시 |
+| 홈(검색 안 함) → 통계 | 없음 | `/kk`로 안내 |
+| 홈에서 "수원" 검색 → 소개 → 통계 | 없음 (소개 진입 시 초기화됨) | `/kk`로 안내 |
+
+지역을 본 뒤 홈이나 소개를 거쳐서 통계로 가면 이전 지역이 남아있지 않고, 직접 지역을 다시 선택했을 때만 통계가 보인다.
