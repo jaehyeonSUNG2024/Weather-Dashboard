@@ -2,6 +2,8 @@
 
 Vue 3 + Vite로 만든 날씨 대시보드. 처음엔 SKALA Vue 실습용 목업 프로젝트로 시작했는데, 진행하다 보니 실제 OpenWeather API를 붙인 배포 가능한 앱까지 가게 됐다. 이 문서는 그 과정을 최대한 있었던 그대로 적어둔 것이다.
 
+배포: https://weather-six-sand-14.vercel.app
+
 ## 실행 방법
 
 ```bash
@@ -73,9 +75,13 @@ API 키가 필요한 요청은 브라우저에서 바로 나가지 않고 항상
 - `weatherDisplay`: 온도 단위 변환, 예보 통계 계산, 시간/날짜 포맷
 - 설정 파일들: `index.html` 한글 메타데이터, `App.vue`의 과제 1~3 보존 여부, `vercel.json`의 SPA 라우팅이 `/api`를 건드리지 않는지
 
-## 남은 일
+## 배포
 
-아직 실제로 배포는 안 했다. `vercel.json`에 SPA 라우팅 설정은 넣어뒀고 Vercel Node 런타임은 `package.json`의 `engines`로 자동 인식되니 GitHub 연동만 하면 될 것 같은데, 그건 다음 단계.
+GitHub(`main`)에 push하면 Vercel이 연결된 프로젝트로 자동 빌드/배포한다. `OPENWEATHER_API_KEY`는 Vercel 프로덕션 환경변수로만 저장되어 있고, `.env.local`처럼 저장소에는 올라가지 않는다.
+
+- https://weather-six-sand-14.vercel.app
+
+## 남은 일
 
 - 로딩/에러 화면 다듬기
 - 접근성 점검
